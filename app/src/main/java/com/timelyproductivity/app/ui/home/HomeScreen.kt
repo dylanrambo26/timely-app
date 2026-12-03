@@ -1,10 +1,11 @@
 package com.timelyproductivity.app.ui.home
 
 import android.content.res.Configuration
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,24 +13,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SyncAlt
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
@@ -87,7 +97,7 @@ fun HomeScreen(
         },
         onManageReusableGoalsClicked = navigateToManageReusableGoals,
         onCurrentTaskClicked = navigateToChangeCurrentTask,
-        onMarkAsCompleteClicked = {currentTaskViewModel.markAsComplete()},
+        onCompleteChange = currentTaskViewModel::setCurrentTaskComplete,
         modifier = modifier
     )
 }
@@ -106,7 +116,7 @@ fun HomeScreenContent(
     onViewButtonClicked: () -> Unit,
     onCurrentTaskClicked: () -> Unit,
     onManageReusableGoalsClicked: () -> Unit,
-    onMarkAsCompleteClicked: () -> Unit,
+    onCompleteChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ){
     Scaffold(
@@ -146,7 +156,11 @@ fun HomeScreenContent(
                 onAnalyticsClick = navigateToAnalytics,
                 onHomeClick = {}
             )
-        }
+        },
+        floatingActionButton = {
+
+        },
+        floatingActionButtonPosition = FabPosition.End
 
     ){ innerPadding ->
         HomeBody(
@@ -158,7 +172,7 @@ fun HomeScreenContent(
             onViewButtonClicked = onViewButtonClicked,
             onManageReusableGoalsClicked = onManageReusableGoalsClicked,
             onCurrentTaskClicked = onCurrentTaskClicked,
-            onMarkAsCompleteClicked = onMarkAsCompleteClicked,
+            onCompleteChange = onCompleteChange,
         )
     }
 }
@@ -176,112 +190,199 @@ fun HomeBody(
     onViewButtonClicked: () -> Unit = {},
     onCurrentTaskClicked: () -> Unit = {},
     onManageReusableGoalsClicked: () -> Unit = {},
-    onMarkAsCompleteClicked: () -> Unit = {},
+    onCompleteChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ){
+    var isQuickNavigationExpanded by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     Column (
         modifier = modifier
             .fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ){
-        val category = homeUiState.goalCategories.firstOrNull(){
-            it.categoryId == currentTaskUiState.currentTask?.scheduledCategoryId
-        }
-
-        if(currentTaskUiState.currentTask != null) {
-            CurrentTaskCard(
-                scheduledGoal = currentTaskUiState.currentTask,
-                useCategoryColorsEnabled = homeUiState.useCategoryColorsEnabled,
-                category = category,
-                onMarkAsCompleteClicked = onMarkAsCompleteClicked,
-                onPauseButtonClicked = onPauseButtonClicked,
-                onResumeButtonClicked = onResumeButtonClicked
-            )
-        } else {
-            Text(
-                text = "No current task selected. Click \"Change Current Task\" button to select one.",
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
-
-        HorizontalDivider(
+        Box(
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
-                .padding(top = 12.dp),
-            thickness = 4.dp
-        )
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp)
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+        ){
+            LazyColumn(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 80.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                IconButton(
-                    onClick = onViewButtonClicked,
-                    modifier = Modifier.size(75.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.List,
-                        contentDescription = stringResource(R.string.view_todays_goals),
-                        modifier = Modifier
-                            .size(75.dp)
+                val category = homeUiState.goalCategories.firstOrNull(){
+                    it.categoryId == currentTaskUiState.currentTask?.scheduledCategoryId
+                }
+
+                item{
+                    if(currentTaskUiState.currentTask != null) {
+                        CurrentTaskCard(
+                            scheduledGoal = currentTaskUiState.currentTask,
+                            useCategoryColorsEnabled = homeUiState.useCategoryColorsEnabled,
+                            category = category,
+                            onCompleteChange = onCompleteChange,
+                            onPauseButtonClicked = onPauseButtonClicked,
+                            onResumeButtonClicked = onResumeButtonClicked
+                        )
+                    } else {
+                        Text(
+                            text = "No current task selected. Click \"Change Current Task\" button to select one.",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+
+                item{
+                    CurrentDayProgressCard(
+                        completedPercentage = 10f,
+                        partialPercentage = 30f,
+                        unfinishedPercentage = 60f,
+                        numNotStartedGoals = 6,
+                        numTotalGoals = 10,
+                        numCompletedGoals = 1,
+                        numInProgressGoals = 3
                     )
                 }
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = stringResource(R.string.view_todays_goals),
-                    textAlign = TextAlign.Center
-                )
             }
-
-            //Manage Reusable Goals Button
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .weight(1f)
-            ) {
-                IconButton(
-                    onClick = onManageReusableGoalsClicked,
-                    modifier = Modifier.size(75.dp)
-                ) {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    isQuickNavigationExpanded = !isQuickNavigationExpanded
+                },
+                icon = {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = stringResource(R.string.manage_reusable_goals),
-                        modifier = Modifier
-                            .size(75.dp)
+                        imageVector = if(isQuickNavigationExpanded){
+                            Icons.Default.ExpandMore
+                        } else {
+                            Icons.Default.ExpandLess
+                        },
+                        contentDescription = if(isQuickNavigationExpanded){
+                            "Hide Quick Actions"
+                        } else {
+                            "Show Quick Actions"
+                        }
                     )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = stringResource(R.string.manage_reusable_goals),
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            //Current Task Button
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .clickable {
-                        onCurrentTaskClicked()
-                    },
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ){
-                Box(
-                    modifier = Modifier.padding(20.dp),
-                    contentAlignment = Alignment.Center
-                ){
+                },
+                text = {
                     Text(
-                        "Click Here to Change Current Task",
+                        text = if(isQuickNavigationExpanded){
+                            "Hide"
+                        } else {
+                            "Quick Actions"
+                        }
+                    )
+                },
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .align(alignment = Alignment.BottomEnd)
+                    .padding(16.dp)
+            )
+        }
+
+        QuickNavigationPanel(
+            onViewGoalsClicked = onViewButtonClicked,
+            onManageReusableGoalsClicked = onManageReusableGoalsClicked,
+            onChangeCurrentTaskClicked = onCurrentTaskClicked,
+            isExpanded = isQuickNavigationExpanded
+        )
+    }
+}
+
+@Composable
+fun QuickNavigationPanel(
+    isExpanded: Boolean,
+    onViewGoalsClicked: () -> Unit,
+    onManageReusableGoalsClicked: () -> Unit,
+    onChangeCurrentTaskClicked: () -> Unit,
+    modifier: Modifier = Modifier
+){
+
+    AnimatedVisibility(
+        visible = isExpanded,
+        modifier = modifier
+    ) {
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(
+                contentColor = MaterialTheme.colorScheme.primary,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            ),
+            modifier = Modifier.padding(8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                ) {
+                    IconButton(
+                        onClick = onViewGoalsClicked,
+                        modifier = Modifier.size(75.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.List,
+                            contentDescription = stringResource(R.string.view_todays_goals),
+                            modifier = Modifier
+                                .size(75.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = stringResource(R.string.view_todays_goals),
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                //Manage Reusable Goals Button
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                ) {
+                    IconButton(
+                        onClick = onManageReusableGoalsClicked,
+                        modifier = Modifier.size(75.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                            contentDescription = stringResource(R.string.manage_reusable_goals),
+                            modifier = Modifier
+                                .size(75.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = stringResource(R.string.manage_reusable_goals),
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    IconButton(
+                        onClick = onChangeCurrentTaskClicked,
+                        modifier = Modifier.size(75.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SyncAlt,
+                            contentDescription = "Change current task",
+                            modifier = Modifier.size(75.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    Text(
+                        text = stringResource(R.string.change_current_task),
                         textAlign = TextAlign.Center
                     )
                 }
@@ -362,7 +463,7 @@ fun HomeContentPreview(){
             navigateToSettings = {},
             navigateToCalendar = {},
             navigateToAnalytics = {},
-            onMarkAsCompleteClicked = {},
+            onCompleteChange = {},
             onResumeButtonClicked = {},
             onViewButtonClicked = {},
             onCurrentTaskClicked = {},

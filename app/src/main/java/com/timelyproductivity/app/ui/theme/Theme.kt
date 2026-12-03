@@ -46,7 +46,9 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = Color(0xFF44464F),
     onSurfaceVariant = Color(0xFFC4C6D0),
 
-    outline = Color(0xFF8E909A)
+    outline = Color(0xFF8E909A),
+
+    surfaceContainerLow = Color(0xFF202127)
 )
 
 private val LightColorScheme = lightColorScheme(

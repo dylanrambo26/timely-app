@@ -10,6 +10,7 @@ import com.timelyproductivity.app.data.scheduledgoal.ScheduledGoal
 import com.timelyproductivity.app.data.scheduledgoal.ScheduledGoalsRepository
 import com.timelyproductivity.app.ui.reminders.ReminderEditorActions
 import com.timelyproductivity.app.ui.reminders.ReminderEditorState
+import com.timelyproductivity.app.util.MILLIS_IN_MINUTE
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -219,9 +220,34 @@ class CurrentTaskViewModel(
         }
     }
 
-    fun markAsComplete(){
+    fun setCurrentTaskComplete(isCompleted: Boolean){
         viewModelScope.launch {
-            stopTaskTimer(goalStatus = GoalStatus.COMPLETED)
+            val currentTask = currentTaskUiState.value.currentTask ?: return@launch
+
+            val currentTaskDurationMillis = (currentTask.scheduledHours * 60L + currentTask.scheduledMinutes) * MILLIS_IN_MINUTE
+
+            val completedDuration = currentTask.completedMillis >= currentTaskDurationMillis
+
+            if(!isCompleted && completedDuration){
+                return@launch
+            }
+
+            if(isCompleted){
+                stopTaskTimer(goalStatus = GoalStatus.COMPLETED)
+            } else {
+                val newStatus = if(currentTask.completedMillis > 0L){
+                    GoalStatus.PAUSED
+                } else {
+                    GoalStatus.NOT_STARTED
+                }
+
+                scheduledGoalsRepository.updateScheduledGoal(
+                    currentTask.copy(
+                        status = newStatus,
+                        startTimeMillis = 0L
+                    )
+                )
+            }
         }
     }
 

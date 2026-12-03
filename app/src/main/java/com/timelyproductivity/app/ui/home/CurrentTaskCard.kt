@@ -47,11 +47,11 @@ fun CurrentTaskCard(
     useCategoryColorsEnabled: Boolean,
     category: GoalCategory? = null,
 
-    onMarkAsCompleteClicked: () -> Unit,
+    onCompleteChange: (Boolean) -> Unit,
     onPauseButtonClicked: () -> Unit = {},
     onResumeButtonClicked: () -> Unit = {},
 
-){
+    ){
     val isCompleted = scheduledGoal.status == GoalStatus.COMPLETED
 
     val cardColor = when{
@@ -112,11 +112,7 @@ fun CurrentTaskCard(
 
                     Checkbox(
                         checked = scheduledGoal.status == GoalStatus.COMPLETED,
-                        onCheckedChange = { isChecked ->
-                            if (isChecked) {
-                                onMarkAsCompleteClicked()
-                            }
-                        },
+                        onCheckedChange = onCompleteChange,
                         enabled = !completedDuration,
                         colors = CheckboxDefaults.colors(
                             checkedColor = MaterialTheme.colorScheme.checkbox,
@@ -184,8 +180,8 @@ fun CurrentTaskCard(
                         Spacer(Modifier.width(8.dp))
 
                         val pauseButtonText = when(scheduledGoal.status){
-                            GoalStatus.PAUSED -> "Pause Task"
-                            GoalStatus.RUNNING -> "Resume Task"
+                            GoalStatus.PAUSED -> "Resume Task"
+                            GoalStatus.RUNNING -> "Pause Task"
                             GoalStatus.NOT_STARTED -> "Not Started"
                             else -> ""
                         }
@@ -217,7 +213,7 @@ fun CurrentTaskCardPreview(){
                 eventId = 0,
                 goalId = 0
             ),
-            onMarkAsCompleteClicked = {},
+            onCompleteChange = {},
             useCategoryColorsEnabled = true,
         )
     }

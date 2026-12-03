@@ -1,6 +1,5 @@
 package com.timelyproductivity.app
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.BottomAppBar
@@ -22,7 +22,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -78,11 +77,17 @@ fun TimelyBottomAppBar(
                     onClick = onAnalyticsClick
                 )
                 {
-                    Image(
-                        painter = painterResource(id = R.drawable.graph_image),
+                    Icon(
+                        imageVector = Icons.Default.Analytics,
                         contentDescription = "Analytics Button",
                         modifier = Modifier.size(50.dp)
                     )
+
+                    /*Image(
+                        painter = painterResource(id = R.drawable.graph_image),
+                        contentDescription = "Analytics Button",
+                        modifier = Modifier.size(50.dp)
+                    )*/
                 }
             }
         }

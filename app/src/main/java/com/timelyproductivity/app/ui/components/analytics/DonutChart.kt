@@ -14,6 +14,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.timelyproductivity.app.ui.theme.TimeManagementAppTheme
 import com.timelyproductivity.app.ui.theme.completedGoal
@@ -25,15 +26,22 @@ import kotlin.math.sin
 fun DonutChart(
     completedPercentage: Float,
     partialPercentage: Float,
-    unfinishedPercentage: Float
+    unfinishedPercentage: Float,
+
+    completedGoalRatio: CompletedGoalRatio? = null,
+
+    modifier: Modifier = Modifier.size(250.dp),
+    ringWidth: Dp = 30.dp,
+    outlineThickness: Dp = 2.dp,
 ){
+    val showCompletedGoalRatio = completedGoalRatio != null
     val completedSweepAngle = completedPercentage / 100f * 360f
     val partialSweepAngle = partialPercentage / 100f * 360f
     val unfinishedSweepAngle = unfinishedPercentage / 100f * 360f
 
     val completedColor = MaterialTheme.colorScheme.completedGoal //green
     val partialColor = MaterialTheme.colorScheme.primary  //blue
-    val unfinishedColor = MaterialTheme.colorScheme.error //red
+    val unfinishedColor = if(!showCompletedGoalRatio) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
     val innerOutlineColor = MaterialTheme.colorScheme.onSurface
 
     val textMeasurer = rememberTextMeasurer()
@@ -42,12 +50,16 @@ fun DonutChart(
         fontWeight = FontWeight.Bold
     )
 
+    val ratioTextStyle = MaterialTheme.typography.displayMedium.copy(
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface
+    )
     Canvas(
-        modifier = Modifier.size(250.dp)
+        modifier = modifier
     ){
         var startAngle = -90f
 
-        val strokeWidth = 30.dp.toPx()
+        val strokeWidth = ringWidth.toPx()
         val inset = strokeWidth / 2f
         
         val outerArcSize = Size(
@@ -57,7 +69,7 @@ fun DonutChart(
 
         val center = Offset(size.width / 2f, size.height / 2f)
         val innerRadius = (size.minDimension - strokeWidth) / 2f - strokeWidth / 2f
-        val outlineWidth = 2.dp.toPx()
+        val outlineWidth = outlineThickness.toPx()
 
         drawArc(
             startAngle = startAngle,
@@ -93,44 +105,48 @@ fun DonutChart(
             style = Stroke(width = strokeWidth)
         )
 
-        drawCircle(
-            color = innerOutlineColor,
-            radius = innerRadius,
-            center = center,
-            style = Stroke(width = outlineWidth)
-        )
+        if(!showCompletedGoalRatio){
+            drawCircle(
+                color = innerOutlineColor,
+                radius = innerRadius,
+                center = center,
+                style = Stroke(width = outlineWidth)
+            )
+        }
 
         startAngle = -90f
 
-        drawDivider(
-            angle = startAngle,
-            center = center,
-            radius = innerRadius,
-            color = innerOutlineColor,
-            strokeWidth = outlineWidth
-        )
+        if(!showCompletedGoalRatio){
+            drawDivider(
+                angle = startAngle,
+                center = center,
+                radius = innerRadius,
+                color = innerOutlineColor,
+                strokeWidth = outlineWidth
+            )
 
-        startAngle += completedSweepAngle
+            startAngle += completedSweepAngle
 
-        drawDivider(
-            angle = startAngle,
-            center = center,
-            radius = innerRadius,
-            color = innerOutlineColor,
-            strokeWidth = outlineWidth
-        )
+            drawDivider(
+                angle = startAngle,
+                center = center,
+                radius = innerRadius,
+                color = innerOutlineColor,
+                strokeWidth = outlineWidth
+            )
 
-        startAngle += partialSweepAngle
+            startAngle += partialSweepAngle
 
-        drawDivider(
-            angle = startAngle,
-            center = center,
-            radius = innerRadius,
-            color = innerOutlineColor,
-            strokeWidth = outlineWidth
-        )
+            drawDivider(
+                angle = startAngle,
+                center = center,
+                radius = innerRadius,
+                color = innerOutlineColor,
+                strokeWidth = outlineWidth
+            )
 
-        startAngle = -90f
+            startAngle = -90f
+        }
 
         val textRadius = innerRadius * 0.6f
         val completedTextPosition = percentagePosition(center, startAngle + completedSweepAngle / 2f, textRadius)
@@ -154,7 +170,7 @@ fun DonutChart(
             style = percentageTextStyle
         )
 
-        if(completedPercentage >= MIN_PERCENTAGE_FOR_LABEL){
+        if(completedPercentage >= MIN_PERCENTAGE_FOR_LABEL && !showCompletedGoalRatio){
             drawText(
                 textLayoutResult = completedTextLayout,
                 topLeft = Offset(
@@ -164,7 +180,7 @@ fun DonutChart(
             )
         }
 
-        if(partialPercentage >= MIN_PERCENTAGE_FOR_LABEL){
+        if(partialPercentage >= MIN_PERCENTAGE_FOR_LABEL && !showCompletedGoalRatio){
             drawText(
                 textLayoutResult = partialTextLayout,
                 topLeft = Offset(
@@ -174,7 +190,7 @@ fun DonutChart(
             )
         }
 
-        if(unfinishedPercentage >= MIN_PERCENTAGE_FOR_LABEL){
+        if(unfinishedPercentage >= MIN_PERCENTAGE_FOR_LABEL && !showCompletedGoalRatio){
             drawText(
                 textLayoutResult = unfinishedTextLayout,
                 topLeft = Offset(
@@ -182,6 +198,37 @@ fun DonutChart(
                     unfinishedTextPosition.y - unfinishedTextLayout.size.height / 2f,
                 )
             )
+        }
+
+        if(showCompletedGoalRatio){
+            val ratioText = "${completedGoalRatio.completedGoals} / ${completedGoalRatio.totalGoals}"
+
+            val maxTextWidth = innerRadius * 2f * 0.8f
+            val ratioFontSize = (innerRadius * 0.45f).toSp()
+
+            val initialCompletedRatioLayout = textMeasurer.measure(
+                text = ratioText,
+                style = ratioTextStyle.copy(
+                    fontSize = ratioFontSize
+                )
+            )
+
+            val scaleFactor = (maxTextWidth / initialCompletedRatioLayout.size.width).coerceAtMost(1f)
+            val completedRatioLayout = textMeasurer.measure(
+                text = ratioText,
+                style = ratioTextStyle.copy(
+                    fontSize = ratioFontSize * scaleFactor
+                )
+            )
+
+            drawText(
+                textLayoutResult = completedRatioLayout,
+                topLeft = Offset(
+                    center.x - completedRatioLayout.size.width / 2f,
+                    center.y - completedRatioLayout.size.height / 2f
+                )
+            )
+
         }
     }
 }
@@ -221,6 +268,11 @@ fun percentagePosition(
     )
 }
 
+data class CompletedGoalRatio(
+    val completedGoals: Int,
+    val totalGoals: Int
+)
+
 @Preview(showBackground = true)
 @Composable
 fun DonutChartPreview(){
@@ -228,7 +280,10 @@ fun DonutChartPreview(){
         DonutChart(
             completedPercentage = 30.0f,
             partialPercentage = 35.0f,
-            unfinishedPercentage = 35.0f
+            unfinishedPercentage = 35.0f,
+            completedGoalRatio = CompletedGoalRatio(
+                12,15
+            ),
         )
     }
 }
