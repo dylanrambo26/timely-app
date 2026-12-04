@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.timelyproductivity.app.R
@@ -106,6 +107,7 @@ fun CurrentTaskCard(
                     Text(
                         text = scheduledGoal.scheduledGoalTitle,
                         style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold
                     )
                     val scheduledDurationMillis = (scheduledGoal.scheduledHours * 60L + scheduledGoal.scheduledMinutes) * MILLIS_IN_MINUTE
                     val completedDuration = scheduledGoal.completedMillis >= scheduledDurationMillis

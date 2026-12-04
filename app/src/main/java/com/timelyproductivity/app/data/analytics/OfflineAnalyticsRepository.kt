@@ -21,4 +21,6 @@ class OfflineAnalyticsRepository(
     override fun getDailyAnalytics(startDate: LocalDate, endDate: LocalDate): Flow<List<DailyAnalytics>> = analyticsDao.getDailyAnalytics(startDate, endDate)
 
     override fun getCategoryStats(startDate: LocalDate, endDate: LocalDate): Flow<List<CategoryActivity>> = analyticsDao.getCategoryStats(startDate, endDate)
+
+    override fun getGoalCompletionCounts(startDate: LocalDate, endDate: LocalDate): Flow<GoalCompletionCounts> = analyticsDao.getGoalCompletionCounts(startDate, endDate)
 }

@@ -186,4 +186,32 @@ interface AnalyticsDao {
         startDate: LocalDate,
         endDate: LocalDate
     ): Flow<List<CategoryActivity>>
+
+    @Query(
+        """
+            SELECT
+                COUNT(*) AS numTotalGoals,
+        
+                COUNT(CASE
+                    WHEN sg.status = 'COMPLETED' THEN 1
+                END) AS numCompletedGoals,
+        
+                COUNT(CASE
+                    WHEN sg.status IN ('RUNNING', 'PAUSED') THEN 1
+                END) AS numInProgressGoals,
+        
+                COUNT(CASE
+                    WHEN sg.status = 'NOT_STARTED' THEN 1
+                END) AS numNotStartedGoals
+        
+            FROM scheduled_goals sg
+            INNER JOIN calendar_events ce
+                ON sg.eventId = ce.eventId
+            WHERE ce.date BETWEEN :startDate AND :endDate
+        """
+    )
+    fun getGoalCompletionCounts(
+        startDate: LocalDate,
+        endDate: LocalDate
+    ): Flow<GoalCompletionCounts>
 }

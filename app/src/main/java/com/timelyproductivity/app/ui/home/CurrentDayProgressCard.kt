@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.timelyproductivity.app.data.analytics.GoalCompletionCounts
 import com.timelyproductivity.app.ui.components.ColorLegendColumn
 import com.timelyproductivity.app.ui.components.LegendItem
 import com.timelyproductivity.app.ui.components.analytics.CompletedGoalRatio
@@ -26,17 +27,12 @@ import com.timelyproductivity.app.ui.theme.completedGoal
 
 @Composable
 fun CurrentDayProgressCard(
-    completedPercentage: Float,
-    partialPercentage: Float,
-    unfinishedPercentage: Float,
-
-    numCompletedGoals: Int,
-    numTotalGoals: Int,
-    numInProgressGoals: Int,
-    numNotStartedGoals: Int
+    goalCompletionCounts: GoalCompletionCounts,
+    goalCompletionPercentages: GoalCompletionPercentages,
 ){
     Surface(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
             .padding(8.dp),
         shape = RoundedCornerShape(32.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
@@ -58,41 +54,48 @@ fun CurrentDayProgressCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ){
-                DonutChart(
-                    completedPercentage = completedPercentage,
-                    partialPercentage = partialPercentage,
-                    unfinishedPercentage = unfinishedPercentage,
-                    completedGoalRatio = CompletedGoalRatio(
-                        completedGoals = numCompletedGoals,
-                        totalGoals = numTotalGoals
-                    ),
-                    modifier = Modifier
-                        .size(140.dp)
-                    ,
-                    ringWidth = 18.dp,
-                    outlineThickness = 1.dp
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ColorLegendColumn(
-                        items = listOf(
-                            LegendItem(
-                                label = "$numCompletedGoals Completed",
-                                color = MaterialTheme.colorScheme.completedGoal,
-                            ),
-                            LegendItem(
-                                label = "$numInProgressGoals In Progress",
-                                color = MaterialTheme.colorScheme.primary
-                            ),
-                            LegendItem(
-                                label = "$numNotStartedGoals Not Started",
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                        ),
-                        isCircleShape = true
+                if(goalCompletionCounts.numTotalGoals == 0){
+                    Text(
+                        text = "No goals scheduled today."
                     )
+                } else {
+                    DonutChart(
+                        completedPercentage = goalCompletionPercentages.completedPercentage,
+                        partialPercentage = goalCompletionPercentages.partialPercentage,
+                        unfinishedPercentage = goalCompletionPercentages.unfinishedPercentage,
+                        completedGoalRatio = CompletedGoalRatio(
+                            completedGoals = goalCompletionCounts.numCompletedGoals,
+                            totalGoals = goalCompletionCounts.numTotalGoals
+                        ),
+                        modifier = Modifier
+                            .size(140.dp)
+                        ,
+                        ringWidth = 18.dp,
+                        outlineThickness = 1.dp
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        ColorLegendColumn(
+                            items = listOf(
+                                LegendItem(
+                                    label = "${goalCompletionCounts.numCompletedGoals} Completed",
+                                    color = MaterialTheme.colorScheme.completedGoal,
+                                ),
+                                LegendItem(
+                                    label = "${goalCompletionCounts.numInProgressGoals} In Progress",
+                                    color = MaterialTheme.colorScheme.primary
+                                ),
+                                LegendItem(
+                                    label = "${goalCompletionCounts.numNotStartedGoals} Not Started",
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            ),
+                            isCircleShape = true
+                        )
+                    }
                 }
             }
         }
@@ -108,13 +111,18 @@ fun CurrentDayProgressCard(
 fun CurrentDayProgressCardPreviewDark(){
     TimeManagementAppTheme {
         CurrentDayProgressCard(
-            completedPercentage = 40f,
-            partialPercentage = 10f,
-            unfinishedPercentage = 50f,
-            numCompletedGoals = 8,
-            numTotalGoals = 20,
-            numInProgressGoals = 2,
-            numNotStartedGoals = 10
+            goalCompletionCounts = GoalCompletionCounts(
+                numCompletedGoals = 8,
+                numTotalGoals = 20,
+                numInProgressGoals = 2,
+                numNotStartedGoals = 10
+            ),
+
+            goalCompletionPercentages = GoalCompletionPercentages(
+                completedPercentage = 40f,
+                partialPercentage = 10f,
+                unfinishedPercentage = 50f,
+            ),
         )
     }
 }

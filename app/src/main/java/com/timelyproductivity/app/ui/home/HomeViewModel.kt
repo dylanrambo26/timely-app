@@ -3,7 +3,11 @@ package com.timelyproductivity.app.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.timelyproductivity.app.data.UserPreferencesRepository
+import com.timelyproductivity.app.data.analytics.AnalyticsRepository
+import com.timelyproductivity.app.data.analytics.GoalCompletionCounts
+import com.timelyproductivity.app.data.analytics.toPercentages
 import com.timelyproductivity.app.data.calendar.CalendarEventsRepository
+import com.timelyproductivity.app.data.completedGoals
 import com.timelyproductivity.app.data.goal.category.GoalCategoriesRepository
 import com.timelyproductivity.app.data.goal.category.GoalCategory
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,9 +19,10 @@ import java.time.LocalDate
 
 class HomeViewModel(
     private val calendarEventsRepository: CalendarEventsRepository,
-    private val userPreferencesRepository: UserPreferencesRepository,
-    private val goalCategoriesRepository: GoalCategoriesRepository
-) : ViewModel(){
+    userPreferencesRepository: UserPreferencesRepository,
+    goalCategoriesRepository: GoalCategoriesRepository,
+    analyticsRepository: AnalyticsRepository
+) : ViewModel() {
 
     companion object {
         private const val TIMEOUT_MILLIS = 5_000L
@@ -25,11 +30,13 @@ class HomeViewModel(
 
     val homeUiState: StateFlow<HomeUiState> = combine(
         goalCategoriesRepository.getCategories(),
-        userPreferencesRepository.useCategoryColorsEnabled
-    ){categories, useCategoryColors ->
+        userPreferencesRepository.useCategoryColorsEnabled,
+        analyticsRepository.getGoalCompletionCounts(LocalDate.now(), LocalDate.now())
+    ) { categories, useCategoryColors, goalCompletionCounts ->
         HomeUiState(
             goalCategories = categories,
-            useCategoryColorsEnabled = useCategoryColors
+            useCategoryColorsEnabled = useCategoryColors,
+            goalCompletionCounts = goalCompletionCounts,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -37,7 +44,7 @@ class HomeViewModel(
         initialValue = HomeUiState()
     )
 
-    fun viewGoalsForToday(onNavigate: (Int) -> Unit){
+    fun viewGoalsForToday(onNavigate: (Int) -> Unit) {
         viewModelScope.launch {
             val eventId = calendarEventsRepository.getOrCreateEventIdForDate(LocalDate.now())
             onNavigate(eventId)
@@ -48,4 +55,15 @@ class HomeViewModel(
 data class HomeUiState(
     val goalCategories: List<GoalCategory> = emptyList(),
     val useCategoryColorsEnabled: Boolean = false,
+
+    val goalCompletionCounts: GoalCompletionCounts = GoalCompletionCounts(),
+){
+    val goalCompletionPercentages: GoalCompletionPercentages
+        get() = goalCompletionCounts.toPercentages()
+}
+
+data class GoalCompletionPercentages(
+    val unfinishedPercentage: Float = 0f,
+    val partialPercentage: Float = 0f,
+    val completedPercentage: Float = 0f
 )

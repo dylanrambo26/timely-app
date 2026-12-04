@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.timelyproductivity.app.R
 import com.timelyproductivity.app.TimelyBottomAppBar
+import com.timelyproductivity.app.data.analytics.GoalCompletionCounts
 import com.timelyproductivity.app.data.goal.Goal
 import com.timelyproductivity.app.data.goal.GoalStatus
 import com.timelyproductivity.app.data.scheduledgoal.ScheduledGoal
@@ -237,13 +238,8 @@ fun HomeBody(
 
                 item{
                     CurrentDayProgressCard(
-                        completedPercentage = 10f,
-                        partialPercentage = 30f,
-                        unfinishedPercentage = 60f,
-                        numNotStartedGoals = 6,
-                        numTotalGoals = 10,
-                        numCompletedGoals = 1,
-                        numInProgressGoals = 3
+                        goalCompletionCounts = homeUiState.goalCompletionCounts,
+                        goalCompletionPercentages = homeUiState.goalCompletionPercentages
                     )
                 }
             }
@@ -474,7 +470,13 @@ fun HomeContentPreview(){
             ),
             homeUiState = HomeUiState(
                 goalCategories = testGoalCategoriesSizeThreeWithColor,
-                useCategoryColorsEnabled = true
+                useCategoryColorsEnabled = true,
+                goalCompletionCounts = GoalCompletionCounts(
+                    numCompletedGoals = 10,
+                    numInProgressGoals = 2,
+                    numNotStartedGoals = 5,
+                    numTotalGoals = 17
+                )
             )
         )
     }
