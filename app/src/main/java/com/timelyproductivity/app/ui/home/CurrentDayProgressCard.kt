@@ -8,27 +8,37 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.timelyproductivity.app.data.analytics.GoalCompletionCounts
+import com.timelyproductivity.app.data.analytics.GoalTimeProgress
 import com.timelyproductivity.app.ui.components.ColorLegendColumn
 import com.timelyproductivity.app.ui.components.LegendItem
 import com.timelyproductivity.app.ui.components.analytics.CompletedGoalRatio
 import com.timelyproductivity.app.ui.components.analytics.DonutChart
+import com.timelyproductivity.app.ui.components.analytics.ProgressSegment
+import com.timelyproductivity.app.ui.components.analytics.SegmentedAnalyticsBar
+import com.timelyproductivity.app.ui.components.time.DisplayTime
 import com.timelyproductivity.app.ui.theme.TimeManagementAppTheme
 import com.timelyproductivity.app.ui.theme.completedGoal
+import com.timelyproductivity.app.ui.theme.timeProgress
+import com.timelyproductivity.app.util.MILLIS_IN_MINUTE
+import java.util.Locale
 
 @Composable
 fun CurrentDayProgressCard(
     goalCompletionCounts: GoalCompletionCounts,
     goalCompletionPercentages: GoalCompletionPercentages,
+    goalTimeProgress: GoalTimeProgress
 ){
     Surface(
         modifier = Modifier
@@ -98,6 +108,47 @@ fun CurrentDayProgressCard(
                     }
                 }
             }
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Time Logged",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                Text(
+                    text = "${String.format(Locale.ROOT, "%.1f", goalTimeProgress.loggedTimePercentage)}%",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.timeProgress
+                )
+            }
+
+            SegmentedAnalyticsBar(
+                segments = listOf(
+                    ProgressSegment(
+                        fraction = goalTimeProgress.loggedTimeFraction,
+                        color = MaterialTheme.colorScheme.timeProgress
+                    )
+                )
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                DisplayTime(
+                    duration = goalTimeProgress.loggedMinutes,
+                    title = "Logged:"
+                )
+                DisplayTime(
+                    duration = goalTimeProgress.remainingMinutes,
+                    title = "Unlogged:"
+                )
+            }
         }
     }
 }
@@ -123,6 +174,10 @@ fun CurrentDayProgressCardPreviewDark(){
                 partialPercentage = 10f,
                 unfinishedPercentage = 50f,
             ),
+            goalTimeProgress = GoalTimeProgress(
+                loggedMillis = 60* MILLIS_IN_MINUTE,
+                totalScheduledMillis = 120 * MILLIS_IN_MINUTE
+            )
         )
     }
 }

@@ -214,4 +214,23 @@ interface AnalyticsDao {
         startDate: LocalDate,
         endDate: LocalDate
     ): Flow<GoalCompletionCounts>
+
+    @Query("""
+            SELECT
+                COALESCE(SUM(sg.completedMillis), 0) AS loggedMillis,
+        
+                COALESCE(SUM(
+                    (sg.scheduledHours * 60 + sg.scheduledMinutes) * 60000
+                ), 0) AS totalScheduledMillis
+        
+            FROM scheduled_goals sg
+            INNER JOIN calendar_events ce
+                ON sg.eventId = ce.eventId
+            WHERE ce.date BETWEEN :startDate AND :endDate
+        """
+    )
+    fun getGoalTimeProgress(
+        startDate: LocalDate,
+        endDate: LocalDate
+    ): Flow<GoalTimeProgress>
 }

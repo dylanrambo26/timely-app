@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.timelyproductivity.app.data.UserPreferencesRepository
 import com.timelyproductivity.app.data.analytics.AnalyticsRepository
 import com.timelyproductivity.app.data.analytics.GoalCompletionCounts
+import com.timelyproductivity.app.data.analytics.GoalTimeProgress
 import com.timelyproductivity.app.data.analytics.toPercentages
 import com.timelyproductivity.app.data.calendar.CalendarEventsRepository
 import com.timelyproductivity.app.data.completedGoals
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.math.log
 
 class HomeViewModel(
     private val calendarEventsRepository: CalendarEventsRepository,
@@ -28,15 +30,19 @@ class HomeViewModel(
         private const val TIMEOUT_MILLIS = 5_000L
     }
 
+    private val today = LocalDate.now()
+
     val homeUiState: StateFlow<HomeUiState> = combine(
         goalCategoriesRepository.getCategories(),
         userPreferencesRepository.useCategoryColorsEnabled,
-        analyticsRepository.getGoalCompletionCounts(LocalDate.now(), LocalDate.now())
-    ) { categories, useCategoryColors, goalCompletionCounts ->
+        analyticsRepository.getGoalCompletionCounts(today, today),
+        analyticsRepository.getGoalTimeProgress(today, today)
+    ) { categories, useCategoryColors, goalCompletionCounts, goalTimeProgress ->
         HomeUiState(
             goalCategories = categories,
             useCategoryColorsEnabled = useCategoryColors,
             goalCompletionCounts = goalCompletionCounts,
+            goalTimeProgress = goalTimeProgress
         )
     }.stateIn(
         scope = viewModelScope,
@@ -57,6 +63,7 @@ data class HomeUiState(
     val useCategoryColorsEnabled: Boolean = false,
 
     val goalCompletionCounts: GoalCompletionCounts = GoalCompletionCounts(),
+    val goalTimeProgress: GoalTimeProgress = GoalTimeProgress()
 ){
     val goalCompletionPercentages: GoalCompletionPercentages
         get() = goalCompletionCounts.toPercentages()

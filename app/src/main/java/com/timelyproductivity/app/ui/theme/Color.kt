@@ -22,6 +22,9 @@ val selectedDateDark = Color(0xFF0057FF)
 val activityGridYellowLight = Color(0xFFFDF297)
 val activityGridYellowDark = Color(0xFFF5DE2A)
 
+val timeProgressDark = Color(0xFF80CBC4)
+val timeProgressLight = Color(0xFF00796B)
+
 //Category Colors
 
 val categoryOrangeLight = Color(0x54FFAB3D)

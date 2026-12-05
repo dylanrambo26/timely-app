@@ -10,6 +10,9 @@ val ColorScheme.completedGoal: Color
 val ColorScheme.selectedDate: Color
     get() = if(surface.luminance() > 0.5f) selectedDateLight else selectedDateDark
 
+val ColorScheme.timeProgress: Color
+    get() = if(surface.luminance() > 0.5f) timeProgressLight else timeProgressDark
+
 val ColorScheme.checkbox: Color
     get() = if(surface.luminance() > 0.5f) CheckboxLight else CheckboxDark
 

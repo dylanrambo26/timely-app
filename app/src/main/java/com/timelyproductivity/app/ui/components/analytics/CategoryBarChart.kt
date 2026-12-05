@@ -241,41 +241,18 @@ fun CategoryAnalyticsBar(
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(12.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            if (completedFraction > 0f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(completedFraction)
-                        .background(categoryColor.copy(
-                            alpha = 1.0f
-                        ))
+        SegmentedAnalyticsBar(
+            segments = listOf(
+                ProgressSegment(
+                    fraction = completedFraction,
+                    color = categoryColor.copy(alpha = 1f)
+                ),
+                ProgressSegment(
+                    fraction = incompleteFraction,
+                    color = MaterialTheme.colorScheme.errorContainer
                 )
-            }
-
-            if (incompleteFraction > 0f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .weight(incompleteFraction)
-                        .background(MaterialTheme.colorScheme.errorContainer)
-                )
-            }
-
-            if(remainingFraction > 0f){
-                Spacer(
-                    modifier = Modifier
-                        .weight(remainingFraction)
-                        .fillMaxHeight()
-                )
-            }
-        }
+            )
+        )
     }
 }
 

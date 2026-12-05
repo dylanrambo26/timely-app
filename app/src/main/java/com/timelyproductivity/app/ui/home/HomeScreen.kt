@@ -52,6 +52,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.timelyproductivity.app.R
 import com.timelyproductivity.app.TimelyBottomAppBar
 import com.timelyproductivity.app.data.analytics.GoalCompletionCounts
+import com.timelyproductivity.app.data.analytics.GoalTimeProgress
 import com.timelyproductivity.app.data.goal.Goal
 import com.timelyproductivity.app.data.goal.GoalStatus
 import com.timelyproductivity.app.data.scheduledgoal.ScheduledGoal
@@ -61,6 +62,8 @@ import com.timelyproductivity.app.ui.currenttask.CurrentTaskUiState
 import com.timelyproductivity.app.ui.currenttask.CurrentTaskViewModel
 import com.timelyproductivity.app.ui.navigation.NavigationDest
 import com.timelyproductivity.app.ui.theme.TimeManagementAppTheme
+import com.timelyproductivity.app.util.MILLIS_IN_MINUTE
+import kotlin.math.log
 
 
 object HomeDestination : NavigationDest {
@@ -239,7 +242,9 @@ fun HomeBody(
                 item{
                     CurrentDayProgressCard(
                         goalCompletionCounts = homeUiState.goalCompletionCounts,
-                        goalCompletionPercentages = homeUiState.goalCompletionPercentages
+                        goalCompletionPercentages = homeUiState.goalCompletionPercentages,
+                        goalTimeProgress = homeUiState.goalTimeProgress,
+
                     )
                 }
             }
@@ -476,6 +481,10 @@ fun HomeContentPreview(){
                     numInProgressGoals = 2,
                     numNotStartedGoals = 5,
                     numTotalGoals = 17
+                ),
+                goalTimeProgress = GoalTimeProgress(
+                    loggedMillis = 30 * MILLIS_IN_MINUTE,
+                    totalScheduledMillis = 60 * MILLIS_IN_MINUTE
                 )
             )
         )

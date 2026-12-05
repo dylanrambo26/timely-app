@@ -15,4 +15,6 @@ interface AnalyticsRepository {
     fun getCategoryStats(startDate: LocalDate, endDate: LocalDate): Flow<List<CategoryActivity>>
 
     fun getGoalCompletionCounts(startDate: LocalDate, endDate: LocalDate): Flow<GoalCompletionCounts>
+
+    fun getGoalTimeProgress(startDate: LocalDate, endDate: LocalDate): Flow<GoalTimeProgress>
 }
