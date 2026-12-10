@@ -84,6 +84,11 @@ fun TimelyNavHost(
                     navigateToManageReusableGoals = {navController.navigate(
                         ManageReusableGoalsDestination.route)},
                     homeViewModel = homeViewModel,
+                    navigateToRecommendedGoal = {scheduledGoalId ->
+                        navController.navigate(
+                            "${CurrentTaskDestination.route}?" + "${CurrentTaskDestination.scheduledGoalIdArg}=$scheduledGoalId"
+                        )
+                    },
                     currentTaskViewModel = currentTaskViewModel
                 )
             }
@@ -217,12 +222,24 @@ fun TimelyNavHost(
                 )
             }
             composable(
-                route = CurrentTaskDestination.route
-            ){
+                route = CurrentTaskDestination.routeWithArgs,
+                arguments = listOf(
+                    navArgument(CurrentTaskDestination.scheduledGoalIdArg){
+                        type = NavType.IntType
+                        defaultValue = -1
+                    }
+                )
+            ){backStackEntry ->
+
+                val preselectedGoalId = backStackEntry.arguments
+                    ?.getInt(CurrentTaskDestination.scheduledGoalIdArg)
+                    ?.takeIf { it != -1 }
+
                 val scheduledGoalsListViewModel: ScheduledGoalsListViewModel = viewModel(factory = AppViewModelProvider.Factory)
 
                 //possibly share currentTaskViewmodel between this screen and home for consistency
                 CurrentTaskScreen(
+                    preselectedGoalId = preselectedGoalId,
                     scheduledGoalsListViewModel = scheduledGoalsListViewModel,
                     navigateToHome = {navController.navigate(HomeDestination.route)},
                     navigateBack = {navController.popBackStack()}

@@ -84,7 +84,8 @@ object AppViewModelProvider{
                 timelyApplication().container.calendarEventsRepository,
                 timelyApplication().container.userPreferencesRepository,
                 timelyApplication().container.goalCategoriesRepository,
-                timelyApplication().container.analyticsRepository
+                timelyApplication().container.analyticsRepository,
+                timelyApplication().container.scheduledGoalsRepository
             )
         }
 

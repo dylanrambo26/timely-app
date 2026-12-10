@@ -44,3 +44,12 @@ val categoryBlueDark = Color(0x543F51B5)
 
 val categoryVioletLight = Color(0x54E546FF)
 val categoryVioletDark = Color(0x549C27B0)
+
+//Priority Colors
+val HighPriorityDark = Color(0xFFFF9B9B)
+val MediumPriorityDark = Color(0xFFF5CC77)
+val LowPriorityDark = Color(0xFFA8B5CA)
+
+val HighPriorityLight = Color(0xFFB3261E)
+val MediumPriorityLight = Color(0xFF8A5900)
+val LowPriorityLight = Color(0xFF526581)

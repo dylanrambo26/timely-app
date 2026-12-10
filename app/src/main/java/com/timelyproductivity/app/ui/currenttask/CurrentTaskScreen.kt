@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +56,8 @@ import com.timelyproductivity.app.util.incompleteGoals
 object CurrentTaskDestination : NavigationDest{
     override val route = "current_task"
     override val titleRes = R.string.change_current_task
+    const val scheduledGoalIdArg = "scheduledGoalId"
+    val routeWithArgs = "$route?$scheduledGoalIdArg={$scheduledGoalIdArg}"
 }
 
 @Composable
@@ -61,7 +65,8 @@ fun CurrentTaskScreen(
     scheduledGoalsListViewModel: ScheduledGoalsListViewModel = viewModel(factory = AppViewModelProvider.Factory),
     currentTaskViewModel: CurrentTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
     navigateToHome: () -> Unit,
-    navigateBack: () -> Unit
+    navigateBack: () -> Unit,
+    preselectedGoalId: Int? = null
 ){
     val scheduledGoalsListUiState by scheduledGoalsListViewModel.scheduledGoalsListUiState.collectAsState()
     val filters by scheduledGoalsListViewModel.filters.collectAsState()
@@ -69,6 +74,29 @@ fun CurrentTaskScreen(
     val reminderEditorUiState by currentTaskViewModel.reminderEditorUiState.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    var hasPreselectedGoal by rememberSaveable(preselectedGoalId) {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(
+        preselectedGoalId,
+        scheduledGoalsListUiState.scheduledGoalsList
+    ) {
+        if(preselectedGoalId != null && !hasPreselectedGoal){
+            val goal = scheduledGoalsListUiState.scheduledGoalsList
+                .incompleteGoals()
+                .firstOrNull{
+                    it.scheduledGoalId == preselectedGoalId
+                }
+
+            if(goal != null){
+                currentTaskViewModel.selectGoal(goal)
+                hasPreselectedGoal = true
+            }
+
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver{_, event ->
@@ -119,6 +147,8 @@ fun CurrentTaskScreen(
             filters = filters,
             onFiltersChanged = scheduledGoalsListViewModel::updateFilters,
 
+            preselectedGoalId = preselectedGoalId,
+
             modifier = Modifier.padding(innerPadding)
         )
     }
@@ -146,6 +176,8 @@ fun CurrentTaskBody(
     modifier: Modifier = Modifier,
 
     filters: GoalFilterState = GoalFilterState(),
+
+    preselectedGoalId: Int? = null,
     onFiltersChanged: (GoalFilterState) -> Unit,
 ){
     var goalWaitingForPermissions by remember {
@@ -208,6 +240,25 @@ fun CurrentTaskBody(
         )
     }
 
+    val listState = rememberLazyListState()
+    val displayedGoals = scheduledGoalsListUiState.filteredScheduledGoals.incompleteGoals()
+    var hasScrolledToGoal by rememberSaveable(preselectedGoalId) {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(preselectedGoalId, displayedGoals) {
+        if(preselectedGoalId != null && !hasScrolledToGoal){
+            val selectedIndex = displayedGoals.indexOfFirst {
+                it.scheduledGoalId == preselectedGoalId
+            }
+
+            if(selectedIndex >= 0){
+                listState.animateScrollToItem(selectedIndex)
+                hasScrolledToGoal = true
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize(),
@@ -228,7 +279,8 @@ fun CurrentTaskBody(
 
         //Display a goal list filtered for goals that are paused and not started only
         ScheduledGoalList(
-            goals = scheduledGoalsListUiState.filteredScheduledGoals.incompleteGoals(),
+            goals = displayedGoals,
+            listState = listState,
             categories = scheduledGoalsListUiState.categories,
             selectedGoalId = currentTaskUiState.selectedGoal?.scheduledGoalId,
             onGoalClick = {scheduledGoal ->

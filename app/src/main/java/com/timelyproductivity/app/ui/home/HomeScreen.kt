@@ -79,6 +79,7 @@ fun HomeScreen(
     navigateToAnalytics: () -> Unit,
     navigateToSettings: () -> Unit,
     navigateToChangeCurrentTask: () -> Unit,
+    navigateToRecommendedGoal: (Int) -> Unit,
     navigateToManageReusableGoals: () -> Unit,
     modifier: Modifier = Modifier,
     currentTaskViewModel: CurrentTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -101,6 +102,7 @@ fun HomeScreen(
         },
         onManageReusableGoalsClicked = navigateToManageReusableGoals,
         onCurrentTaskClicked = navigateToChangeCurrentTask,
+        navigateToRecommendedGoal = navigateToRecommendedGoal,
         onCompleteChange = currentTaskViewModel::setCurrentTaskComplete,
         modifier = modifier
     )
@@ -119,6 +121,7 @@ fun HomeScreenContent(
     onResumeButtonClicked: () -> Unit,
     onViewButtonClicked: () -> Unit,
     onCurrentTaskClicked: () -> Unit,
+    navigateToRecommendedGoal: (Int) -> Unit,
     onManageReusableGoalsClicked: () -> Unit,
     onCompleteChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -176,6 +179,7 @@ fun HomeScreenContent(
             onViewButtonClicked = onViewButtonClicked,
             onManageReusableGoalsClicked = onManageReusableGoalsClicked,
             onCurrentTaskClicked = onCurrentTaskClicked,
+            navigateToRecommendedGoal = navigateToRecommendedGoal,
             onCompleteChange = onCompleteChange,
         )
     }
@@ -193,6 +197,7 @@ fun HomeBody(
     onResumeButtonClicked: () -> Unit = {},
     onViewButtonClicked: () -> Unit = {},
     onCurrentTaskClicked: () -> Unit = {},
+    navigateToRecommendedGoal: (Int) -> Unit,
     onManageReusableGoalsClicked: () -> Unit = {},
     onCompleteChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
@@ -245,6 +250,15 @@ fun HomeBody(
                         goalCompletionPercentages = homeUiState.goalCompletionPercentages,
                         goalTimeProgress = homeUiState.goalTimeProgress,
 
+                    )
+                }
+
+                item {
+                    RecommendedNextGoalsCard(
+                        recommendedGoals = homeUiState.recommendedGoals,
+                        categories = homeUiState.goalCategories,
+                        onNavigateToCurrentTaskScreenClicked = navigateToRecommendedGoal,
+                        recommendationState = homeUiState.recommendationState
                     )
                 }
             }
@@ -423,6 +437,7 @@ fun HomeBodyPreview(){
             modifier = Modifier
                 .fillMaxSize()
                 .padding(dimensionResource(R.dimen.padding_medium)),
+            navigateToRecommendedGoal = {}
         )
     }
 }
@@ -431,8 +446,9 @@ fun HomeBodyPreview(){
     name = "Galaxy S23+",
     showBackground = true,
     showSystemUi = true,
+    //device = "spec:width=393dp,height=2000dp,dpi=393",
     device = "spec:width=393dp,height=803dp,dpi=393",
-    uiMode = Configuration.UI_MODE_NIGHT_YES
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
 fun HomeContentPreview(){
@@ -486,7 +502,8 @@ fun HomeContentPreview(){
                     loggedMillis = 30 * MILLIS_IN_MINUTE,
                     totalScheduledMillis = 60 * MILLIS_IN_MINUTE
                 )
-            )
+            ),
+            navigateToRecommendedGoal = {}
         )
     }
 }
