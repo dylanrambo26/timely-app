@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LabelImportant
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CheckCircleOutline
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Start
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -20,15 +23,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.timelyproductivity.app.R
 import com.timelyproductivity.app.data.goal.category.GoalCategory
 import com.timelyproductivity.app.data.scheduledgoal.ScheduledGoal
 import com.timelyproductivity.app.data.testGoalCategoriesSizeThreeWithColor
 import com.timelyproductivity.app.data.testScheduledGoalsWithCategoriesSizeFour
 import com.timelyproductivity.app.ui.components.time.DisplayTime
 import com.timelyproductivity.app.ui.theme.TimeManagementAppTheme
+import com.timelyproductivity.app.ui.theme.completedGoal
 import com.timelyproductivity.app.ui.theme.toColor
 import com.timelyproductivity.app.util.MILLIS_IN_MINUTE
 import com.timelyproductivity.app.util.enumNameToFirstLetterCapitalized
@@ -62,20 +70,29 @@ fun RecommendedNextGoalsCard(
 
             when(recommendationState){
                 RecommendationState.NO_GOALS -> {
-                    Text(
-                        text = "Nothing scheduled"
+                    RecommendationStateContent(
+                        icon = Icons.Default.CalendarToday,
+                        iconContentDescription = "Calendar icon",
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        text = stringResource(R.string.no_goals_scheduled_for_today)
                     )
                 }
 
                 RecommendationState.ALL_GOALS_COMPLETE -> {
-                    Text(
-                        text = "You're all caught up"
+                    RecommendationStateContent(
+                        icon = Icons.Default.CheckCircleOutline,
+                        iconContentDescription = "Goals complete icon",
+                        iconTint = MaterialTheme.colorScheme.completedGoal,
+                        text = stringResource(R.string.you_re_all_caught_up)
                     )
                 }
 
                 RecommendationState.NO_RECOMMENDATIONS -> {
-                    Text(
-                        text = "No more tasks to recommend"
+                    RecommendationStateContent(
+                        icon = Icons.Default.Checklist,
+                        iconContentDescription = "Checklist icon",
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        text = stringResource(R.string.no_more_tasks_to_recommend)
                     )
                 }
 
@@ -105,6 +122,31 @@ fun RecommendedNextGoalsCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RecommendationStateContent(
+    icon: ImageVector,
+    iconTint: Color,
+    iconContentDescription: String,
+    text: String,
+){
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = iconContentDescription,
+            modifier = Modifier.padding(bottom = 8.dp),
+            tint = iconTint
+        )
+
+        Text(
+            text = text
+        )
     }
 }
 
@@ -200,7 +242,7 @@ fun RecommendedGoalItemPreview(){
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
-fun RecommendedNextGoalsCardPreview(){
+fun RecommendedNextGoalsCardPreview_NoGoals(){
     TimeManagementAppTheme {
         RecommendedNextGoalsCard(
             recommendedGoals = testScheduledGoalsWithCategoriesSizeFour.filter {
@@ -209,6 +251,60 @@ fun RecommendedNextGoalsCardPreview(){
 
             categories = testGoalCategoriesSizeThreeWithColor,
             recommendationState = RecommendationState.NO_GOALS
+        )
+    }
+}
+
+@Preview(
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+fun RecommendedNextGoalsCardPreview(){
+    TimeManagementAppTheme {
+        RecommendedNextGoalsCard(
+            recommendedGoals = testScheduledGoalsWithCategoriesSizeFour.filter {
+                it.scheduledPriority != null
+            },
+
+            categories = testGoalCategoriesSizeThreeWithColor,
+            recommendationState = RecommendationState.NORMAL
+        )
+    }
+}
+
+@Preview(
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+fun RecommendedNextGoalsCardPreview_AllCompleted(){
+    TimeManagementAppTheme {
+        RecommendedNextGoalsCard(
+            recommendedGoals = testScheduledGoalsWithCategoriesSizeFour.filter {
+                it.scheduledPriority != null
+            },
+
+            categories = testGoalCategoriesSizeThreeWithColor,
+            recommendationState = RecommendationState.ALL_GOALS_COMPLETE
+        )
+    }
+}
+
+@Preview(
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+fun RecommendedNextGoalsCardPreview_NoRecommendation(){
+    TimeManagementAppTheme {
+        RecommendedNextGoalsCard(
+            recommendedGoals = testScheduledGoalsWithCategoriesSizeFour.filter {
+                it.scheduledPriority != null
+            },
+
+            categories = testGoalCategoriesSizeThreeWithColor,
+            recommendationState = RecommendationState.NO_RECOMMENDATIONS
         )
     }
 }

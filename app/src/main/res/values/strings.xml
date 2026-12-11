@@ -85,6 +85,9 @@
     <string name="search_for_a_specific_goal">Search for a specific goal</string>
     <string name="log_duration_must_be_less_than_scheduled_duration">Log duration must be less than scheduled duration.</string>
     <string name="manual_log_save_failed">Manual log save failed.</string>
+    <string name="no_goals_scheduled_for_today">No goals scheduled for today.</string>
+    <string name="you_re_all_caught_up">You\'re all caught up!</string>
+    <string name="no_more_tasks_to_recommend">No more tasks to recommend.</string>
 
     <plurals name="add_selected_goals">
         <item quantity="one">Add %d Goal</item>
