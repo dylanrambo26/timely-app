@@ -2,6 +2,10 @@ package com.timelyproductivity.app.ui.home
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -294,6 +298,9 @@ fun HomeBody(
                 modifier = Modifier
                     .align(alignment = Alignment.BottomEnd)
                     .padding(16.dp)
+                    .animateContentSize(
+                        animationSpec = tween(durationMillis = 250)
+                    )
             )
         }
 
@@ -317,7 +324,15 @@ fun QuickNavigationPanel(
 
     AnimatedVisibility(
         visible = isExpanded,
-        modifier = modifier
+        modifier = modifier,
+        enter = expandVertically(
+            expandFrom = Alignment.Bottom,
+            animationSpec = tween(durationMillis = 250)
+        ),
+        exit = shrinkVertically(
+            shrinkTowards = Alignment.Bottom,
+            animationSpec = tween(durationMillis = 250)
+        )
     ) {
         Card(
             shape = RoundedCornerShape(12.dp),
