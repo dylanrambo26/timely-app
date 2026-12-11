@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.util.TimeUtils.formatDuration
 import com.timelyproductivity.app.data.testAnalyticsUiState
 import com.timelyproductivity.app.ui.analytics.AnalyticsUiState
 import com.timelyproductivity.app.ui.theme.TimeManagementAppTheme

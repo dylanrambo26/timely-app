@@ -2,7 +2,6 @@ package com.timelyproductivity.app.ui.analytics
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,11 +26,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.room.util.TableInfo
 import com.timelyproductivity.app.R
-import com.timelyproductivity.app.data.generateTestDailyActivity
 import com.timelyproductivity.app.data.testAnalyticsUiState
-import com.timelyproductivity.app.data.testCategoryStatsSizeThree
 import com.timelyproductivity.app.ui.AppViewModelProvider
 import com.timelyproductivity.app.ui.TimelyScaffold
 import com.timelyproductivity.app.ui.components.ColorLegendColumn
@@ -41,16 +37,11 @@ import com.timelyproductivity.app.ui.components.analytics.ActivityGridYearly
 import com.timelyproductivity.app.ui.components.analytics.AnalyticsSummary
 import com.timelyproductivity.app.ui.components.analytics.CategoryAnalyticsBarChart
 import com.timelyproductivity.app.ui.components.analytics.DonutChart
-import com.timelyproductivity.app.ui.components.time.DisplayTime
 import com.timelyproductivity.app.ui.navigation.NavigationDest
 import com.timelyproductivity.app.ui.theme.TimeManagementAppTheme
 import com.timelyproductivity.app.ui.theme.activityGridYellow
 import com.timelyproductivity.app.ui.theme.completedGoal
 import com.timelyproductivity.app.util.formatLocalDateToAnalyticsRange
-import com.timelyproductivity.app.util.millisToMinutes
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 object AnalyticsDestination : NavigationDest {
     override val route = "analytics"

@@ -67,7 +67,6 @@ import com.timelyproductivity.app.ui.currenttask.CurrentTaskViewModel
 import com.timelyproductivity.app.ui.navigation.NavigationDest
 import com.timelyproductivity.app.ui.theme.TimeManagementAppTheme
 import com.timelyproductivity.app.util.MILLIS_IN_MINUTE
-import kotlin.math.log
 
 
 object HomeDestination : NavigationDest {
