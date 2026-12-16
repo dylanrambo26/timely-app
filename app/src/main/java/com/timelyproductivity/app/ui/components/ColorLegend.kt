@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,8 @@ import com.timelyproductivity.app.ui.theme.completedGoal
 fun ColorLegendColumn(
     items: List<LegendItem>,
     isCircleShape: Boolean = false,
+    textStyle: TextStyle = MaterialTheme.typography.bodySmall,
+    colorBoxSize: Dp = 20.dp,
     modifier: Modifier = Modifier
 ){
     Column(
@@ -34,7 +37,9 @@ fun ColorLegendColumn(
         items.forEach {item ->
             ColorLegendItem(
                 item = item,
-                isCircleShape = isCircleShape
+                textStyle = textStyle,
+                isCircleShape = isCircleShape,
+                colorBoxSize = colorBoxSize
             )
         }
     }
@@ -46,6 +51,7 @@ fun ColorLegendRow(
     items: List<LegendItem>,
     isCircleShape: Boolean = false,
     colorBoxSize: Dp = 20.dp,
+    textStyle: TextStyle = MaterialTheme.typography.bodySmall,
     modifier: Modifier = Modifier
 ){
     Row(
@@ -56,6 +62,7 @@ fun ColorLegendRow(
             ColorLegendItem(
                 item = item,
                 isCircleShape = isCircleShape,
+                textStyle = textStyle,
                 colorBoxSize = colorBoxSize
             )
         }
@@ -66,6 +73,7 @@ fun ColorLegendRow(
 fun ColorLegendItem(
     item: LegendItem,
     isCircleShape: Boolean = false,
+    textStyle: TextStyle = MaterialTheme.typography.bodySmall,
     colorBoxSize: Dp = 20.dp
 ){
     Row(
@@ -86,7 +94,7 @@ fun ColorLegendItem(
         )
         Text(
             text = item.label,
-            style = MaterialTheme.typography.bodySmall
+            style = textStyle
         )
     }
 }

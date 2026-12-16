@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.Month
 import java.time.YearMonth
 
 class CalendarViewModel(
@@ -69,6 +70,16 @@ class CalendarViewModel(
 
     fun previousMonth(){
         _displayedMonth.update { it.minusMonths(1) }
+    }
+
+    fun jumpToToday(){
+        val today = LocalDate.now()
+        jumpToMonth(YearMonth.from(today))
+        selectDate(today)
+    }
+
+    fun jumpToMonth(month: YearMonth){
+        _displayedMonth.value = month
     }
 
     fun selectDate(date: LocalDate){

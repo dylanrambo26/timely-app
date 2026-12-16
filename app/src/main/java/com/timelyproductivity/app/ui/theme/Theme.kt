@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFFB4C5FF),
     onPrimary = Color(0xFF172E60),
+    inversePrimary = Color(0xFF3478F6),
 
     primaryContainer = Color(0xFF28509C),
     onPrimaryContainer = Color(0xFFDCE4FF),
@@ -54,6 +55,7 @@ private val DarkColorScheme = darkColorScheme(
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF28509C),
     onPrimary = Color(0xFFFFFFFF),
+    inversePrimary = Color(0xFFB4C5FF),
 
     primaryContainer = Color(0xFFD9E3FF),
     onPrimaryContainer = Color(0xFF102C63),
@@ -83,7 +85,7 @@ private val LightColorScheme = lightColorScheme(
 fun TimeManagementAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
