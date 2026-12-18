@@ -111,6 +111,9 @@ fun ViewGoalsScreen(
                             goalForManualLog = null
                         }
                     )
+                },
+                onMaxDurationClicked = {
+                    scheduledGoalsListViewModel.setManualLogToMaxDuration(scheduledGoal)
                 }
             )
         }

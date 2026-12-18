@@ -287,6 +287,16 @@ class ScheduledGoalsListViewModel(
         }
     }
 
+    fun setManualLogToMaxDuration(scheduledGoal: ScheduledGoal){
+        _manualTimeLogUiState.update {
+            it.copy(
+                hours = scheduledGoal.scheduledHours.toString(),
+                minutes = scheduledGoal.scheduledMinutes.toString(),
+                errorMessage = null
+            )
+        }
+    }
+
     fun saveManualTimeLog(
         scheduledGoal: ScheduledGoal,
         onSuccess: () -> Unit

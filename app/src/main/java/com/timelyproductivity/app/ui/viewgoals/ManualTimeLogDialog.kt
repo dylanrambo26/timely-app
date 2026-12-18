@@ -7,12 +7,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -32,7 +37,8 @@ fun ManualTimeLogDialog(
     onHoursChanged: (String) -> Unit,
     onMinutesChanged: (String) -> Unit,
     onDismiss: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onMaxDurationClicked: () -> Unit
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -43,7 +49,8 @@ fun ManualTimeLogDialog(
             onDismiss = onDismiss,
             onSave = onSave,
             onHoursChanged = onHoursChanged,
-            onMinutesChanged = onMinutesChanged
+            onMinutesChanged = onMinutesChanged,
+            onMaxDurationClicked = onMaxDurationClicked
         )
     }
 }
@@ -55,8 +62,13 @@ fun ManualTimeLogDialogContent(
     onHoursChanged: (String) -> Unit,
     onMinutesChanged: (String) -> Unit,
     onDismiss: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+
+    onMaxDurationClicked: () -> Unit,
 ){
+    val isMaxEntered = uiState.hours.toIntOrNull() == scheduledGoal.scheduledHours &&
+            uiState.minutes.toIntOrNull() == scheduledGoal.scheduledMinutes
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -78,13 +90,33 @@ fun ManualTimeLogDialogContent(
                 style = MaterialTheme.typography.titleMedium
             )
 
-            Text(
-                text = "Scheduled: " +
-                        "${scheduledGoal.scheduledHours}h " +
-                        "${scheduledGoal.scheduledMinutes}m",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Scheduled: " +
+                            "${scheduledGoal.scheduledHours}h " +
+                            "${scheduledGoal.scheduledMinutes}m",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                FilledTonalButton(
+                    onClick = onMaxDurationClicked,
+                    enabled = !uiState.isSaving && !isMaxEntered
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardDoubleArrowUp,
+                        contentDescription = "Maximize"
+                    )
+                    Text(
+                        text = "Max"
+                    )
+
+                }
+            }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -151,7 +183,8 @@ fun ManualTimeLogDialogPreview(){
             ),
             onHoursChanged = {},
             onMinutesChanged = {},
-            onDismiss = {}
+            onDismiss = {},
+            onMaxDurationClicked = {}
         )
     }
 }
