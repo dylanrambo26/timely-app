@@ -9,3 +9,7 @@ fun Long.formatMillisToDurationString(): String{
 
     return "${minutes / 60}h ${minutes % 60}m"
 }
+
+fun formatMinutesToDurationString(minutes: Int): String{
+    return "${minutes / 60}h ${minutes % 60}m"
+}

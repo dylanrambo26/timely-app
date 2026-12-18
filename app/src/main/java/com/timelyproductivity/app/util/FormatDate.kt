@@ -11,6 +11,8 @@ private val shorthandDateExtendedFormatter = DateTimeFormatter.ofPattern("MM/dd/
 
 private val calendarDateFormatter = DateTimeFormatter.ofPattern("MMMM d, yyyy")
 
+private val calendarDateWithoutYearFormatter = DateTimeFormatter.ofPattern("EEEE, MMMM d")
+
 private val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
 
 /***
@@ -54,6 +56,10 @@ fun formatLocalDateToAnalyticsRange(startDate: LocalDate, endDate: LocalDate): S
 
 fun formatLocalDateToExtendedShorthandDate(date: LocalDate): String {
     return date.format(shorthandDateExtendedFormatter)
+}
+
+fun formatLocalDateToDayOfWeekDate(date: LocalDate): String{
+    return date.format(calendarDateWithoutYearFormatter)
 }
 
 fun DayOfWeek.toShortLabel(): String {

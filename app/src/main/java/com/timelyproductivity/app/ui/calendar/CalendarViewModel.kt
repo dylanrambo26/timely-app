@@ -1,12 +1,14 @@
 package com.timelyproductivity.app.ui.calendar
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.timelyproductivity.app.data.analytics.AnalyticsRepository
+import com.timelyproductivity.app.data.analytics.GoalCompletionCounts
+import com.timelyproductivity.app.data.analytics.GoalTimeProgress
+import com.timelyproductivity.app.data.analytics.toPercentages
 import com.timelyproductivity.app.data.calendar.CalendarEventsRepository
 import com.timelyproductivity.app.data.scheduledgoal.ScheduledGoalsRepository
+import com.timelyproductivity.app.ui.home.GoalCompletionPercentages
 import com.timelyproductivity.app.util.CALENDARGRIDSIZE
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,28 +16,43 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.Month
 import java.time.YearMonth
 
 class CalendarViewModel(
     val calendarEventsRepository: CalendarEventsRepository,
-    val scheduledGoalsRepository: ScheduledGoalsRepository
+    val scheduledGoalsRepository: ScheduledGoalsRepository,
+    val analyticsRepository: AnalyticsRepository
 ) : ViewModel() {
 
     private val _displayedMonth = MutableStateFlow(YearMonth.now())
     val displayedMonth = _displayedMonth.asStateFlow()
 
-    var selectedDate by mutableStateOf(LocalDate.now())
-        private set
+    private val _selectedDate = MutableStateFlow(LocalDate.now())
 
     val calendarCells: List<LocalDate?>
         get() = generateCalendarCells(displayedMonth.value)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val selectedDayStatisticsFlow =
+        _selectedDate.flatMapLatest { date ->
+            combine(
+                analyticsRepository.getGoalCompletionCounts(date, date),
+                analyticsRepository.getGoalTimeProgress(date, date)
+            ) { counts, timeProgress ->
+                SelectedDayStatistics(
+                    date = date,
+                    goalCompletionCounts = counts,
+                    goalTimeProgress = timeProgress
+                )
+            }
+        }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val datesWithGoals: StateFlow<Set<LocalDate>> =
@@ -52,6 +69,27 @@ class CalendarViewModel(
                 SharingStarted.WhileSubscribed(5_000),
                 emptySet()
             )
+
+    val calendarUiState: StateFlow<CalendarUiState> = combine(
+        _displayedMonth,
+        datesWithGoals,
+        selectedDayStatisticsFlow
+    ) { month, datesWithGoals, statistics ->
+
+        CalendarUiState(
+            displayedMonth = month,
+            selectedDate = statistics.date,
+            calendarCells = generateCalendarCells(month),
+            datesWithGoals = datesWithGoals,
+            goalCompletionCounts = statistics.goalCompletionCounts,
+            goalTimeProgress = statistics.goalTimeProgress
+        )
+
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = CalendarUiState()
+    )
 
     init {
         viewModelScope.launch {
@@ -83,7 +121,7 @@ class CalendarViewModel(
     }
 
     fun selectDate(date: LocalDate){
-        selectedDate = date
+        _selectedDate.value = date
     }
 
     fun generateCalendarCells(
@@ -117,8 +155,27 @@ class CalendarViewModel(
     fun viewGoalsForSelectedDate(onNavigate: (Int) -> Unit){
         viewModelScope.launch {
 
-            val eventId = calendarEventsRepository.getOrCreateEventIdForDate(selectedDate)
+            val eventId = calendarEventsRepository.getOrCreateEventIdForDate(_selectedDate.value)
             onNavigate(eventId)
         }
     }
+}
+
+data class SelectedDayStatistics(
+    val date: LocalDate,
+    val goalCompletionCounts: GoalCompletionCounts,
+    val goalTimeProgress: GoalTimeProgress
+)
+
+data class CalendarUiState(
+    val displayedMonth: YearMonth = YearMonth.now(),
+    val selectedDate: LocalDate = LocalDate.now(),
+    val calendarCells: List<LocalDate?> = emptyList(),
+    val datesWithGoals: Set<LocalDate> = emptySet(),
+
+    val goalCompletionCounts: GoalCompletionCounts = GoalCompletionCounts(),
+    val goalTimeProgress: GoalTimeProgress = GoalTimeProgress()
+){
+    val goalCompletionPercentages: GoalCompletionPercentages
+        get() = goalCompletionCounts.toPercentages()
 }

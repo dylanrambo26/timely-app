@@ -65,7 +65,8 @@ object AppViewModelProvider{
         initializer {
             CalendarViewModel(
                 timelyApplication().container.calendarEventsRepository,
-                timelyApplication().container.scheduledGoalsRepository
+                timelyApplication().container.scheduledGoalsRepository,
+                timelyApplication().container.analyticsRepository
             )
         }
 

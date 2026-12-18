@@ -20,7 +20,7 @@ fun DisplayTime(
     color: Color = LocalContentColor.current,
     useParentheses: Boolean = false
 ){
-    Text(
+        Text(
         text = if (!useParentheses){
             "$title ${duration / 60}h ${duration % 60}m"
         } else{

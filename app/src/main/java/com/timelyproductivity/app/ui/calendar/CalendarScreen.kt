@@ -10,27 +10,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,20 +48,29 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.timelyproductivity.app.R
+import com.timelyproductivity.app.data.analytics.GoalCompletionCounts
+import com.timelyproductivity.app.data.analytics.GoalTimeProgress
 import com.timelyproductivity.app.data.generateTestDatesWithScheduledGoals
 import com.timelyproductivity.app.ui.AppViewModelProvider
 import com.timelyproductivity.app.ui.TimelyScaffold
 import com.timelyproductivity.app.ui.components.ColorLegendColumn
 import com.timelyproductivity.app.ui.components.LegendItem
+import com.timelyproductivity.app.ui.components.analytics.ProgressSegment
+import com.timelyproductivity.app.ui.components.analytics.SegmentedAnalyticsBar
 import com.timelyproductivity.app.ui.navigation.NavigationDest
 import com.timelyproductivity.app.ui.theme.TimeManagementAppTheme
-import com.timelyproductivity.app.ui.theme.selectedDate
+import com.timelyproductivity.app.ui.theme.activityGridYellow
+import com.timelyproductivity.app.ui.theme.completedGoal
+import com.timelyproductivity.app.util.MILLIS_IN_MINUTE
+import com.timelyproductivity.app.util.formatLocalDateToDayOfWeekDate
 import com.timelyproductivity.app.util.formatLocalDateToShorthandDate
+import com.timelyproductivity.app.util.formatMinutesToDurationString
 import com.timelyproductivity.app.util.formatYearMonthToMonthYearString
 import com.timelyproductivity.app.util.generateCalendarCellsPreview
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 
 object CalendarDestination : NavigationDest {
     override val route = "calendar"
@@ -77,14 +84,11 @@ fun CalendarScreen(
     onViewGoalsClicked: (Int?) -> Unit = {},
     calendarViewModel: CalendarViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ){
-    val datesWithGoals by calendarViewModel.datesWithGoals.collectAsState()
-    val displayedMonth by calendarViewModel.displayedMonth.collectAsState()
+    val calendarUiState by calendarViewModel.calendarUiState.collectAsState()
     CalendarScreenContent(
+        calendarUiState = calendarUiState,
         navigateToHome = navigateToHome,
         navigateToAnalytics = navigateToAnalytics,
-        selectedDate = calendarViewModel.selectedDate,
-        calendarCells = calendarViewModel.calendarCells,
-        displayedMonth = displayedMonth,
         onPrevMonth = calendarViewModel::previousMonth,
         onNextMonth = calendarViewModel::nextMonth,
         onDateSelected = calendarViewModel::selectDate,
@@ -94,25 +98,20 @@ fun CalendarScreen(
             }
         },
         onJumpToToday = calendarViewModel::jumpToToday,
-        datesWithGoals = datesWithGoals
     )
 
 }
 
 @Composable
 fun CalendarScreenContent(
+    calendarUiState: CalendarUiState,
     navigateToHome: () -> Unit,
     navigateToAnalytics: () -> Unit,
-    selectedDate: LocalDate,
-    calendarCells: List<LocalDate?> = emptyList(),
-    displayedMonth: YearMonth = YearMonth.now(),
     onPrevMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onDateSelected: (LocalDate) -> Unit = {},
     onViewGoalsClicked: () -> Unit,
     onJumpToToday: () -> Unit,
-    datesWithGoals: Set<LocalDate>
-
 ){
     TimelyScaffold(
         topBarTitle = stringResource(R.string.calendar),
@@ -120,14 +119,11 @@ fun CalendarScreenContent(
         onAnalyticsClick = navigateToAnalytics
     ) { innerPadding ->
         CalendarBody(
-            displayedMonth = displayedMonth,
-            calendarCells = calendarCells,
-            selectedDate = selectedDate,
+            calendarUiState = calendarUiState,
             onPrevMonth = onPrevMonth,
             onNextMonth = onNextMonth,
             onDateSelected = onDateSelected,
             onViewGoalsClicked = onViewGoalsClicked,
-            datesWithGoals = datesWithGoals,
             onJumpToToday = onJumpToToday,
             modifier = Modifier.padding(innerPadding)
         )
@@ -136,149 +132,266 @@ fun CalendarScreenContent(
 
 @Composable
 fun CalendarBody(
-    calendarCells: List<LocalDate?> = emptyList(),
-    datesWithGoals: Set<LocalDate>,
-    selectedDate: LocalDate = LocalDate.now(),
+    calendarUiState: CalendarUiState,
     onPrevMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onJumpToToday: () -> Unit,
     onDateSelected: (LocalDate) -> Unit = {},
-    displayedMonth: YearMonth = YearMonth.now(),
     onViewGoalsClicked: () -> Unit = {},
     modifier: Modifier = Modifier
 ){
     val indicatorSize = 5.dp
-    Surface(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(8.dp),
-        shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ){
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
-            CalendarHeader(
-                previousMonthClicked = onPrevMonth,
-                nextMonthClicked = onNextMonth,
-                displayedMonth = displayedMonth,
-                selectedDate = selectedDate,
-                onJumpToToday = onJumpToToday
-            )
-            WeekdayHeader()
-            CalendarGrid(
-                calendarCells = calendarCells,
-                selectedDate = selectedDate,
-                datesWithGoals = datesWithGoals,
-                onDateSelected = onDateSelected,
-                indicatorSize = indicatorSize
-            )
-            HorizontalDivider()
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ColorLegendColumn(
-                    items = listOf(LegendItem(label = "Has Scheduled Goals", color = MaterialTheme.colorScheme.inversePrimary)),
-                    isCircleShape = true,
-                    textStyle = MaterialTheme.typography.labelSmall,
-                    colorBoxSize = indicatorSize
+                CalendarHeader(
+                    previousMonthClicked = onPrevMonth,
+                    nextMonthClicked = onNextMonth,
+                    displayedMonth = calendarUiState.displayedMonth,
                 )
-                Spacer(modifier = Modifier.weight(1f))
-
-                val today = LocalDate.now()
-                val showJumpToToday = selectedDate != today || displayedMonth != YearMonth.from(today)
-                if(showJumpToToday){
-                    TextButton(
-                        onClick = onJumpToToday
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ){
-                            Icon(
-                                imageVector = Icons.Default.CalendarToday,
-                                contentDescription = "calendar icon",
-                                modifier = Modifier.size(16.dp)
+                WeekdayHeader()
+                CalendarGrid(
+                    calendarCells = calendarUiState.calendarCells,
+                    selectedDate = calendarUiState.selectedDate,
+                    datesWithGoals = calendarUiState.datesWithGoals,
+                    onDateSelected = onDateSelected,
+                    indicatorSize = indicatorSize
+                )
+                HorizontalDivider()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    ColorLegendColumn(
+                        items = listOf(
+                            LegendItem(
+                                label = "Has Scheduled Goals",
+                                color = MaterialTheme.colorScheme.inversePrimary
                             )
+                        ),
+                        isCircleShape = true,
+                        textStyle = MaterialTheme.typography.labelSmall,
+                        colorBoxSize = indicatorSize
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
 
-                            Text(
-                                text = "Jump to today",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                    val today = LocalDate.now()
+                    val showJumpToToday =
+                        calendarUiState.selectedDate != today || calendarUiState.displayedMonth != YearMonth.from(today)
+                    if (showJumpToToday) {
+                        TextButton(
+                            onClick = onJumpToToday
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarToday,
+                                    contentDescription = "calendar icon",
+                                    modifier = Modifier.size(16.dp)
+                                )
+
+                                Text(
+                                    text = "Jump to today",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
                         }
-
+                    } else {
+                        Text(
+                            text = "Today",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
-                else{
-                    Text(
-                        text = "Today",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
-
-            /*GoalInformation(
-                selectedDate = selectedDate,
-                onViewGoalsClicked = onViewGoalsClicked
-            )*/
         }
+
+        SelectedDayOverview(
+            selectedDate = calendarUiState.selectedDate,
+            onViewGoalsClicked = onViewGoalsClicked,
+            numGoalsScheduledText = calendarUiState.goalCompletionCounts.numTotalGoals.toString(),
+            numGoalsCompletedText = calendarUiState.goalCompletionCounts.numCompletedGoals.toString(),
+            plannedTimeText = formatMinutesToDurationString(calendarUiState.goalTimeProgress.scheduledMinutes),
+            goalCompletionPercentage = calendarUiState.goalCompletionPercentages.completedPercentage
+        )
     }
 }
 
 //TODO Edit strings to have selected date values
 @Composable
-fun GoalInformation(
+fun SelectedDayOverview(
     selectedDate: LocalDate,
     onViewGoalsClicked: () -> Unit = {},
+
+    numGoalsScheduledText: String,
+    numGoalsCompletedText: String,
+    plannedTimeText: String,
+
+    goalCompletionPercentage: Float
+
 ){
-    Row(
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .padding(8.dp),
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .weight(1f)
+                .fillMaxWidth()
+                .padding(bottom = 16.dp, top = 8.dp, start = 16.dp, end = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val formattedDate = formatLocalDateToShorthandDate(selectedDate, "Today's")
-            IconButton(
-                onClick = {
-                    onViewGoalsClicked()
-                },
-                modifier = Modifier.size(100.dp)
+            Text(
+                text = formatLocalDateToDayOfWeekDate(selectedDate),
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = "Selected day overview",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.List,
-                    contentDescription = "View $formattedDate goals",
-                    modifier = Modifier
-                        .size(100.dp)
+                OverviewStatisticSurface(
+                    labelText = "Scheduled",
+                    numberText = numGoalsScheduledText,
+                    numberColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                OverviewStatisticSurface(
+                    labelText = "Completed",
+                    numberText = numGoalsCompletedText,
+                    numberColor = MaterialTheme.colorScheme.completedGoal,
+                    modifier = Modifier.weight(1f)
+                )
+                OverviewStatisticSurface(
+                    labelText = "Planned Time",
+                    numberText = plannedTimeText,
+                    numberColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.width(16.dp))
+            val formattedDate = formatLocalDateToShorthandDate(selectedDate, "Today's")
+            val completionColor = when{
+                goalCompletionPercentage < 39.9f -> MaterialTheme.colorScheme.error
+                goalCompletionPercentage < 70.0f -> MaterialTheme.colorScheme.activityGridYellow
+                else -> MaterialTheme.colorScheme.completedGoal
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Goal completion",
+                    style = MaterialTheme.typography.labelMedium
+                )
+
+                Text(
+                    text = "${String.format(Locale.ROOT, "%.1f", goalCompletionPercentage)}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = completionColor
+                )
+            }
+
+            SegmentedAnalyticsBar(
+                segments = listOf(
+                    ProgressSegment(
+                        fraction = goalCompletionPercentage / 100f,
+                        color = completionColor
+                    )
+                )
+            )
+
+            FilledTonalButton(
+                onClick = onViewGoalsClicked,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.List,
+                    contentDescription = "List icon",
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "View $formattedDate goals"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun OverviewStatisticSurface(
+    numberColor: Color,
+    numberText: String,
+
+    labelText: String,
+
+    modifier: Modifier = Modifier
+){
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = 4.dp,
+                vertical = 12.dp
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ){
             Text(
-                text = "View $formattedDate Goals",
+                text = numberText,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
+                color = numberColor
+            )
+            Text(
+                text = labelText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }
     }
-
 }
-    @Composable
+
+@Composable
 fun CalendarCell(
     date: LocalDate?,
     selectedDate: LocalDate?,
     hasScheduledGoals: Boolean,
     onClick: (LocalDate) -> Unit,
-    indicatorSize: Dp
+    indicatorSize: Dp,
+    modifier: Modifier = Modifier
 ){
     val today = LocalDate.now()
     val isToday = date == today
@@ -292,7 +405,7 @@ fun CalendarCell(
 
     val scheduledDotColor = MaterialTheme.colorScheme.inversePrimary
     Box(
-        modifier = Modifier
+        modifier = modifier
             .aspectRatio(1f)
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
@@ -343,25 +456,36 @@ fun CalendarGrid(
     selectedDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
     indicatorSize: Dp
-){
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(7),
-    ) {
-        val visibleCalendarCells = calendarCells
-            .chunked(7)
-            .dropLastWhile { week ->
-                week.all { it == null }
-            }
-            .flatten()
+) {
+    val weeks = calendarCells
+        .chunked(7)
+        .dropLastWhile { week ->
+            week.all { it == null }
+        }
 
-        items(visibleCalendarCells){ date ->
-            CalendarCell(
-                date = date,
-                selectedDate = selectedDate,
-                hasScheduledGoals = date in datesWithGoals,
-                onClick = onDateSelected,
-                indicatorSize = indicatorSize
-            )
+    Column(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        weeks.forEach { week ->
+            Row(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                week.forEach { date ->
+                    CalendarCell(
+                        date = date,
+                        selectedDate = selectedDate,
+                        hasScheduledGoals = date in datesWithGoals,
+                        onClick = onDateSelected,
+                        indicatorSize = indicatorSize,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Fill any missing cells in the final week
+                repeat(7 - week.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -374,12 +498,15 @@ fun WeekdayHeader(
         modifier = modifier
             .fillMaxWidth()
     ){
-        listOf("Su","Mo","Tu","We","Th","Fr","Sa").forEach { day ->
+        listOf("Sun","Mon","Tue","Wed","Thu","Fri","Sat").forEach { day ->
             Box(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.Center
             ){
-                Text(day)
+                Text(
+                    text = day,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }
@@ -389,9 +516,7 @@ fun WeekdayHeader(
 fun CalendarHeader(
     previousMonthClicked: () -> Unit = {},
     nextMonthClicked: () -> Unit = {},
-    onJumpToToday: () -> Unit = {},
     displayedMonth: YearMonth,
-    selectedDate: LocalDate,
     modifier: Modifier = Modifier
 ){
 
@@ -431,11 +556,32 @@ fun CalendarHeader(
 }
 
 @Preview(
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun SelectedDayOverviewPreview(){
+    TimeManagementAppTheme(
+        darkTheme = true,
+        dynamicColor = false
+    ) {
+        SelectedDayOverview(
+            selectedDate = LocalDate.now().plusDays(3),
+            onViewGoalsClicked = {},
+            plannedTimeText = "4h 30m",
+            numGoalsScheduledText = "2",
+            numGoalsCompletedText = "5",
+            goalCompletionPercentage = 40.0f
+        )
+    }
+}
+
+@Preview(
     name = "Galaxy S23+",
     showBackground = true,
     showSystemUi = true,
     //device = "spec:width=393dp,height=2000dp,dpi=393",
-    device = "spec:width=393dp,height=803dp,dpi=393",
+    device = "spec:width=393dp,height=1000dp,dpi=393",
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
@@ -447,19 +593,29 @@ fun CalendarScreenPreview(){
         val today = LocalDate.now()
         val month = YearMonth.now()
         CalendarScreenContent(
+            calendarUiState = CalendarUiState(
+                selectedDate = today.plusDays(0),
+                calendarCells = generateCalendarCellsPreview(month = month),
+                displayedMonth = month,
+                datesWithGoals = generateTestDatesWithScheduledGoals(
+                    startDate = today.withDayOfMonth(1),
+                    endDate = today.with(TemporalAdjusters.lastDayOfMonth())
+                ),
+                goalCompletionCounts = GoalCompletionCounts(
+                    numTotalGoals = 5,
+                    numCompletedGoals = 2
+                ),
+                goalTimeProgress = GoalTimeProgress(
+                    totalScheduledMillis = MILLIS_IN_MINUTE * 4 * 60
+                )
+            ),
             navigateToHome = {},
             navigateToAnalytics = {},
-            selectedDate = today.plusDays(0),
-            calendarCells = generateCalendarCellsPreview(month = month),
-            displayedMonth = month,
+
             onPrevMonth = {},
             onNextMonth = {},
             onViewGoalsClicked = {},
             onDateSelected = {},
-            datesWithGoals = generateTestDatesWithScheduledGoals(
-                startDate = today.withDayOfMonth(1),
-                endDate = today.with(TemporalAdjusters.lastDayOfMonth())
-            ),
             onJumpToToday = {}
         )
     }
